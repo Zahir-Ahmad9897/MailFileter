@@ -944,13 +944,26 @@ body {
 }
 
 .mf-nav-link:hover {
-  background-color: var(--bg-subtle);
-  color: var(--ink-primary);
+  background-color: #ffffff;
+  color: #111215;
+  border-color: var(--border-strong);
 }
 
 .mf-nav-link-active {
   background-color: var(--ink-primary);
-  color: #ffffff !important;
+  color: #ffffff;
+}
+
+/* When hovering over any nav link (active or inactive, e.g. Quick Clean) -> bg: white, text: black */
+.mf-nav-link-active:hover {
+  background-color: #ffffff !important;
+  color: #111215 !important;
+  border-color: var(--border-strong);
+}
+
+.mf-nav-link:hover .mf-nav-icon,
+.mf-nav-link-active:hover .mf-nav-icon {
+  color: #111215;
 }
 
 .mf-nav-badge {
@@ -961,11 +974,18 @@ body {
   border-radius: 3px;
   background-color: var(--bg-subtle);
   color: var(--ink-secondary);
+  transition: all 0.15s ease;
 }
 
 .mf-nav-badge-active {
   background-color: rgba(255, 255, 255, 0.2);
   color: #ffffff;
+}
+
+.mf-nav-link:hover .mf-nav-badge,
+.mf-nav-link-active:hover .mf-nav-badge {
+  background-color: var(--bg-subtle);
+  color: #111215;
 }
 
 .mf-header-right {
@@ -1030,11 +1050,22 @@ body {
   color: var(--ink-primary);
   font-weight: 600;
   font-size: 0.95rem;
+  transition: all 0.15s ease;
+}
+
+.mf-mobile-nav-link:hover {
+  background-color: #ffffff;
+  color: #111215;
 }
 
 .mf-mobile-nav-link-active {
   background-color: var(--ink-primary);
   color: #ffffff;
+}
+
+.mf-mobile-nav-link-active:hover {
+  background-color: #ffffff !important;
+  color: #111215 !important;
 }
 
 .mf-mobile-badge {
