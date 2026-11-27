@@ -216,9 +216,6 @@ export function SimpleCleaner() {
     <div className="mf-simple-container">
       {/* ── Hero Header ─────────────────────────────────────────────────── */}
       <div className="mf-simple-hero">
-        <span className="mf-simple-pill">
-          ⚡ Multi-Format Email Cleaner &amp; Universal Exporter
-        </span>
         <h1 className="mf-simple-heading">Clean, Convert &amp; Export Email Lists</h1>
         <p className="mf-simple-lead">
           Import contacts from any format (<strong>CSV, TSV, TXT, Excel, Word, PDF, JSON, XML</strong>).
