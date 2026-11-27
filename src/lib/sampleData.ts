@@ -1,0 +1,37 @@
+export const SAMPLE_EMAIL_DATASET = `# MailFilter Studio Next — Mixed Enterprise, Consumer, Institutional & Dirty Syntax Sample
+sarah.jenkins@gmail.com
+"Marcus Vance" <MARCUS.VANCE@GMAIL.COM>
+sarah.jenkins@gmail.com
+elena.rostova+newsletter@googlemail.com
+kenji.takahashi@yahoo.co.jp
+david.miller@ymail.com
+claire.dubois@rocketmail.com
+priya.sharma@outlook.com
+hannah.becker@hotmail.de
+liam.oconnor@live.co.uk
+tomas.silva@msn.com
+sophie.laurent@icloud.com
+lucas.meyer@me.com
+arthur.pendleton@mac.com
+richard.sterling@aol.com
+nancy.drew@verizon.net
+cto@stripe.com
+engineering-leads@linear.app
+security.ops@cloudflare.com
+zahir.ahmad@uetmardan.edu.pk
+admissions@mit.edu
+research.fellow@ox.ac.uk
+policy.desk@nasa.gov
+grants@mozilla.org
+whistleblower@proton.me
+founder@zohomail.com
+hans.zimmer@gmx.de
+alex.ivanov@yandex.com
+mailto:procurement@siemens.com
+  <devops@vercel.com>  
+invalid-missing-at-symbol.com
+double@@at-sign.org
+trailing..dots@gmail.com
+@missing-local-part.io
+bad_tld@company.123
+no-dot-domain@localhost`;
