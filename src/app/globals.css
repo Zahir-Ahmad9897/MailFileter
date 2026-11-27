@@ -2791,3 +2791,69 @@ body {
     font-size: 0.95rem;
   }
 }
+
+
+/* ── Multi-Format Pills & Grid Extensions ───────────────────────────────── */
+
+.mf-upload-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0;
+  max-width: 600px;
+}
+
+.mf-filetype-pill {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  transition: all 0.15s ease;
+}
+
+.mf-upload-zone:hover .mf-filetype-pill {
+  background: #ffffff;
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+/* 6-column responsive export grid */
+.mf-export-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.65rem;
+}
+
+/* Additional format colors */
+.mf-export-btn-tsv .mf-export-btn-ext { color: #059669; }
+.mf-export-btn-xml .mf-export-btn-ext { color: #d97706; }
+.mf-export-btn-html .mf-export-btn-ext { color: #e11d48; }
+
+.mf-export-btn-tsv:hover:not(:disabled) { border-color: #059669; box-shadow: 3px 3px 0 #059669; }
+.mf-export-btn-xml:hover:not(:disabled) { border-color: #d97706; box-shadow: 3px 3px 0 #d97706; }
+.mf-export-btn-html:hover:not(:disabled) { border-color: #e11d48; box-shadow: 3px 3px 0 #e11d48; }
+
+@media (max-width: 1024px) {
+  .mf-export-buttons-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .mf-export-buttons-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .mf-export-buttons-grid {
+    grid-template-columns: 1fr;
+  }
+}

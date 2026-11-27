@@ -142,8 +142,39 @@ test("API: POST /api/export handles zip, csv, txt, rejected_csv, and json export
   });
   const jsonRes = await postExport(jsonReq);
   assert.equal(jsonRes.status, 200);
-  const parsed = (await jsonRes.json()) as { engine: string };
-  assert.equal(parsed.engine, "MailFilter Studio Next");
+  const parsed = (await jsonRes.json()) as Array<{ email: string }>;
+  assert.ok(Array.isArray(parsed));
+  assert.ok(parsed.length > 0);
+
+  // 6. tsv export
+  const tsvReq = new Request("http://localhost:3000/api/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ format: "tsv", result: segResult }),
+  });
+  const tsvRes = await postExport(tsvReq);
+  assert.equal(tsvRes.status, 200);
+  assert.ok((await tsvRes.text()).startsWith("email\tlocal_part\tdomain"));
+
+  // 7. xml export
+  const xmlReq = new Request("http://localhost:3000/api/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ format: "xml", result: segResult }),
+  });
+  const xmlRes = await postExport(xmlReq);
+  assert.equal(xmlRes.status, 200);
+  assert.ok((await xmlRes.text()).includes("<mailfilter"));
+
+  // 8. html export
+  const htmlReq = new Request("http://localhost:3000/api/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ format: "html", result: segResult }),
+  });
+  const htmlRes = await postExport(htmlReq);
+  assert.equal(htmlRes.status, 200);
+  assert.ok((await htmlRes.text()).includes("<!DOCTYPE html>"));
 });
 
 test("API: POST /api/verify-mx verifies domain MX records with caching", async () => {

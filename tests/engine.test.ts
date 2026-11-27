@@ -4,9 +4,15 @@ import { runSegmentationEngine } from "../src/lib/engine";
 import {
   buildAuditJson,
   buildBucketCsv,
+  buildBucketHtml,
+  buildBucketTsv,
   buildBucketTxt,
+  buildBucketXml,
   buildMasterZipBytes,
   buildRejectedCsv,
+  buildRejectedHtml,
+  buildRejectedTsv,
+  buildRejectedXml,
 } from "../src/lib/exporters";
 import { SAMPLE_EMAIL_DATASET } from "../src/lib/sampleData";
 
@@ -176,10 +182,16 @@ test("Pure-TypeScript PKZIP archive generator produces valid PK header & Deflate
   assert.ok(decodedText.includes("rejected_malformed_audit.csv"));
   assert.ok(decodedText.includes("segmentation_audit_report.json"));
 
-  // Verify CSV, TXT, and JSON helpers
+  // Verify CSV, TSV, TXT, XML, HTML, and JSON helpers
   assert.ok(buildBucketTxt(res, "gmail").includes("sarah.jenkins@gmail.com"));
   assert.ok(buildBucketCsv(res, "all").startsWith("email,local_part,domain"));
+  assert.ok(buildBucketTsv(res, "all").startsWith("email\tlocal_part\tdomain"));
+  assert.ok(buildBucketXml(res, "all").includes("<mailfilter"));
+  assert.ok(buildBucketHtml(res, "all").includes("<!DOCTYPE html>"));
   assert.ok(buildRejectedCsv(res).startsWith("line_number,raw_token"));
+  assert.ok(buildRejectedTsv(res).startsWith("line_number\traw_token"));
+  assert.ok(buildRejectedXml(res).includes("<mailfilter"));
+  assert.ok(buildRejectedHtml(res).includes("<!DOCTYPE html>"));
   const parsedJson = JSON.parse(buildAuditJson(res));
   assert.equal(parsedJson.engine, "MailFilter Studio Next");
 });

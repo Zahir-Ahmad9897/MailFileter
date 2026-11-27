@@ -11,7 +11,9 @@ import { TelemetrySummary } from "@/components/TelemetrySummary";
 import { useMailFilterEngine } from "@/hooks/useMailFilterEngine";
 import {
   buildBucketCsv,
+  buildBucketTsv,
   buildBucketTxt,
+  buildCleanJson,
   buildMasterZipBytes,
   buildRejectedCsv,
 } from "@/lib/exporters";
@@ -146,6 +148,18 @@ export default function MailFilterWorkbenchPage() {
     [result]
   );
 
+  const handleExportTsv = useCallback(
+    (bucketId: BucketId) => {
+      if (!result) return;
+      const content = buildBucketTsv(result, bucketId);
+      triggerBrowserDownload(
+        new Blob([content], { type: "text/tab-separated-values;charset=utf-8" }),
+        `${bucketId}_segmented.tsv`
+      );
+    },
+    [result]
+  );
+
   const handleDownloadMasterZip = useCallback(async () => {
     if (!result) return;
     const zipBytes = await buildMasterZipBytes(result);
@@ -161,6 +175,24 @@ export default function MailFilterWorkbenchPage() {
     triggerBrowserDownload(
       new Blob([csv], { type: "text/csv;charset=utf-8" }),
       "master_segmented_leads.csv"
+    );
+  }, [result]);
+
+  const handleDownloadMasterTsv = useCallback(() => {
+    if (!result) return;
+    const tsv = buildBucketTsv(result, "all");
+    triggerBrowserDownload(
+      new Blob([tsv], { type: "text/tab-separated-values;charset=utf-8" }),
+      "master_segmented_leads.tsv"
+    );
+  }, [result]);
+
+  const handleDownloadMasterJson = useCallback(() => {
+    if (!result) return;
+    const json = buildCleanJson(result);
+    triggerBrowserDownload(
+      new Blob([json], { type: "application/json;charset=utf-8" }),
+      "master_clean_leads.json"
     );
   }, [result]);
 
@@ -261,6 +293,8 @@ export default function MailFilterWorkbenchPage() {
               onSelectBucket={setSelectedBucket}
               onDownloadMasterZip={handleDownloadMasterZip}
               onDownloadMasterCsv={handleDownloadMasterCsv}
+              onDownloadMasterTsv={handleDownloadMasterTsv}
+              onDownloadMasterJson={handleDownloadMasterJson}
               onDownloadRejectedCsv={handleDownloadRejectedCsv}
             />
 
@@ -295,6 +329,7 @@ export default function MailFilterWorkbenchPage() {
                       onInspect={(bId) => setSelectedBucket(selectedBucket === bId ? "all" : bId)}
                       onExportTxt={() => handleExportTxt(bucket.id)}
                       onExportCsv={() => handleExportCsv(bucket.id)}
+                      onExportTsv={() => handleExportTsv(bucket.id)}
                       onVerifyCorporateMx={
                         bucket.id === "corporate" ? handleVerifyCorporateMx : undefined
                       }

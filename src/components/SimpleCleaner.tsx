@@ -5,12 +5,18 @@ import Link from "next/link";
 import { useMailFilterEngine } from "@/hooks/useMailFilterEngine";
 import {
   buildBucketCsv,
+  buildBucketHtml,
+  buildBucketTsv,
   buildBucketTxt,
+  buildBucketXml,
   buildCleanJson,
-  buildRejectedCsv,
-  buildRejectedJson,
-  buildRejectedTxt,
   buildMasterZipBytes,
+  buildRejectedCsv,
+  buildRejectedHtml,
+  buildRejectedJson,
+  buildRejectedTsv,
+  buildRejectedTxt,
+  buildRejectedXml,
 } from "@/lib/exporters";
 import { extractTextFromFile } from "@/lib/fileParser";
 import { SAMPLE_EMAIL_DATASET } from "@/lib/sampleData";
@@ -32,9 +38,9 @@ function downloadText(content: string, filename: string, mime: string): void {
   triggerDownload(new Blob([content], { type: `${mime};charset=utf-8` }), filename);
 }
 
-// Accepted file formats — plaintext, structured data, office docs, PDF
+// Universal accepted file formats
 const ACCEPTED_FILE_TYPES =
-  ".txt,.csv,.tsv,.log,.json,.xml,.html,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.rtf,.list";
+  ".txt,.csv,.tsv,.tab,.log,.json,.xml,.html,.htm,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.rtf,.list";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -44,6 +50,7 @@ export function SimpleCleaner() {
   const [copied,    setCopied]      = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [fileLabel, setFileLabel]   = useState<string>("");
+  const [detectedFormat, setDetectedFormat] = useState<string>("");
   const fileInputId = useId();
   const dropRef     = useRef<HTMLDivElement>(null);
 
@@ -57,14 +64,14 @@ export function SimpleCleaner() {
     resetResults,
   } = useMailFilterEngine();
 
-  // ── Process a File object ──────────────────────────────────────────────────
+  // ── Process any uploaded File object ───────────────────────────────────────
   const processFile = useCallback(
     async (file: File) => {
-      setFileLabel(`${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
       const { text, formatLabel } = await extractTextFromFile(file);
+      setFileLabel(`${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
+      setDetectedFormat(formatLabel);
       setInputText(text);
       void executeSegmentation(text, `${file.name}_cleaned.txt`);
-      console.info(`[SimpleCleaner] Loaded ${formatLabel} file: ${file.name}`);
     },
     [executeSegmentation]
   );
@@ -75,7 +82,6 @@ export function SimpleCleaner() {
       const file = e.target.files?.[0];
       if (!file) return;
       await processFile(file);
-      // reset input so same file can be re-picked
       e.target.value = "";
     },
     [processFile]
@@ -106,6 +112,7 @@ export function SimpleCleaner() {
   const handleLoadSample = useCallback(() => {
     setInputText(SAMPLE_EMAIL_DATASET);
     setFileLabel("sample_leads.txt");
+    setDetectedFormat("TXT");
     void executeSegmentation(SAMPLE_EMAIL_DATASET, "sample_leads.txt");
   }, [executeSegmentation]);
 
@@ -119,6 +126,7 @@ export function SimpleCleaner() {
   const handleClear = useCallback(() => {
     setInputText("");
     setFileLabel("");
+    setDetectedFormat("");
     resetResults();
   }, [resetResults]);
 
@@ -132,61 +140,90 @@ export function SimpleCleaner() {
     setTimeout(() => setCopied(false), 2000);
   }, [cleanEmails]);
 
-  // ── Clean export handlers ──────────────────────────────────────────────────
+  // ── Clean Export Handlers (6 Formats) ───────────────────────────────────────
+  const handleCleanCsv = useCallback(() => {
+    if (!result) return;
+    downloadText(buildBucketCsv(result, "all"), "clean_leads.csv", "text/csv");
+  }, [result]);
+
+  const handleCleanTsv = useCallback(() => {
+    if (!result) return;
+    downloadText(buildBucketTsv(result, "all"), "clean_leads.tsv", "text/tab-separated-values");
+  }, [result]);
+
   const handleCleanTxt = useCallback(() => {
     if (!result) return;
     downloadText(buildBucketTxt(result, "all"), "clean_emails.txt", "text/plain");
   }, [result]);
 
-  const handleCleanCsv = useCallback(() => {
-    if (!result) return;
-    downloadText(buildBucketCsv(result, "all"), "clean_emails.csv", "text/csv");
-  }, [result]);
-
   const handleCleanJson = useCallback(() => {
     if (!result) return;
-    downloadText(buildCleanJson(result), "clean_emails.json", "application/json");
+    downloadText(buildCleanJson(result), "clean_leads.json", "application/json");
   }, [result]);
 
-  // ── Rejected export handlers ───────────────────────────────────────────────
+  const handleCleanXml = useCallback(() => {
+    if (!result) return;
+    downloadText(buildBucketXml(result, "all"), "clean_leads.xml", "application/xml");
+  }, [result]);
+
+  const handleCleanHtml = useCallback(() => {
+    if (!result) return;
+    downloadText(buildBucketHtml(result, "all"), "clean_leads.html", "text/html");
+  }, [result]);
+
+  // ── Rejected Export Handlers (6 Formats) ────────────────────────────────────
+  const handleRejectedCsv = useCallback(() => {
+    if (!result) return;
+    downloadText(buildRejectedCsv(result), "rejected_leads.csv", "text/csv");
+  }, [result]);
+
+  const handleRejectedTsv = useCallback(() => {
+    if (!result) return;
+    downloadText(buildRejectedTsv(result), "rejected_leads.tsv", "text/tab-separated-values");
+  }, [result]);
+
   const handleRejectedTxt = useCallback(() => {
     if (!result) return;
     downloadText(buildRejectedTxt(result), "rejected_emails.txt", "text/plain");
   }, [result]);
 
-  const handleRejectedCsv = useCallback(() => {
-    if (!result) return;
-    downloadText(buildRejectedCsv(result), "rejected_emails.csv", "text/csv");
-  }, [result]);
-
   const handleRejectedJson = useCallback(() => {
     if (!result) return;
-    downloadText(buildRejectedJson(result), "rejected_emails.json", "application/json");
+    downloadText(buildRejectedJson(result), "rejected_leads.json", "application/json");
   }, [result]);
 
-  // ── Full ZIP export ────────────────────────────────────────────────────────
+  const handleRejectedXml = useCallback(() => {
+    if (!result) return;
+    downloadText(buildRejectedXml(result), "rejected_leads.xml", "application/xml");
+  }, [result]);
+
+  const handleRejectedHtml = useCallback(() => {
+    if (!result) return;
+    downloadText(buildRejectedHtml(result), "rejected_leads.html", "text/html");
+  }, [result]);
+
+  // ── Master Deflate ZIP Export ──────────────────────────────────────────────
   const handleDownloadZip = useCallback(async () => {
     if (!result) return;
     const zipBytes = await buildMasterZipBytes(result);
     triggerDownload(
       new Blob([zipBytes as unknown as BlobPart], { type: "application/zip" }),
-      "mailfilter_export.zip"
+      "mailfilter_complete_export.zip"
     );
   }, [result]);
 
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="mf-simple-container">
       {/* ── Hero Header ─────────────────────────────────────────────────── */}
       <div className="mf-simple-hero">
         <span className="mf-simple-pill">
-          ⚡ 1-Click Fast Email Cleaner &amp; Deduplicator
+          ⚡ Multi-Format Email Cleaner &amp; Universal Exporter
         </span>
-        <h1 className="mf-simple-heading">Clean Your Email List in Seconds</h1>
+        <h1 className="mf-simple-heading">Clean, Convert &amp; Export Email Lists</h1>
         <p className="mf-simple-lead">
-          Paste contacts, upload any file (PDF, Word, Excel, CSV…) or drag &amp; drop.
-          We strip duplicates, remove disposable burner accounts, tag role inboxes,
-          and return a deliverable list — 100% in your browser.
+          Import contacts from any format (<strong>CSV, TSV, TXT, Excel, Word, PDF, JSON, XML</strong>).
+          Strip duplicate addresses, remove disposable burner domains, tag role accounts,
+          and export to <strong>CSV, TSV, TXT, JSON, XML, HTML</strong> or compressed <strong>ZIP</strong>.
         </p>
       </div>
 
@@ -235,13 +272,22 @@ export function SimpleCleaner() {
               </svg>
             </div>
             <span className="mf-upload-primary-label">
-              Click to upload or drag &amp; drop
+              Click to upload or drag &amp; drop any contact file
             </span>
-            <span className="mf-upload-formats-label">
-              TXT · CSV · JSON · PDF · DOC · DOCX · XLS · XLSX · ODS · ODT · RTF · XML · HTML
-            </span>
+            <div className="mf-upload-pills-row">
+              <span className="mf-filetype-pill">CSV</span>
+              <span className="mf-filetype-pill">TSV</span>
+              <span className="mf-filetype-pill">TXT</span>
+              <span className="mf-filetype-pill">JSON</span>
+              <span className="mf-filetype-pill">XLSX / XLS</span>
+              <span className="mf-filetype-pill">DOCX / DOC</span>
+              <span className="mf-filetype-pill">PDF</span>
+              <span className="mf-filetype-pill">XML / HTML</span>
+            </div>
             {fileLabel && (
-              <span className="mf-upload-file-name">📎 {fileLabel}</span>
+              <span className="mf-upload-file-name">
+                📎 {fileLabel} {detectedFormat ? `[${detectedFormat}]` : ""}
+              </span>
             )}
           </label>
           <input
@@ -255,7 +301,7 @@ export function SimpleCleaner() {
 
         {/* ── Paste Textarea ─────────────────────────────────────────────── */}
         <div className="mf-simple-divider">
-          <span>or paste emails below</span>
+          <span>or paste emails / tab-delimited text below</span>
         </div>
 
         <div className="mf-simple-input-area">
@@ -263,7 +309,7 @@ export function SimpleCleaner() {
             id="simple-textarea"
             className="mf-simple-textarea"
             rows={8}
-            placeholder="Paste raw emails here — one per line, comma-separated, or buried in messy text…"
+            placeholder="Paste raw emails here — supports CSV rows, TSV tables, comma-separated lists, or raw email dumps…"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
           />
@@ -317,7 +363,7 @@ export function SimpleCleaner() {
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  Clean Emails Now
+                  Clean &amp; Segment Emails
                 </>
               )}
             </button>
@@ -332,7 +378,7 @@ export function SimpleCleaner() {
             )}
           </div>
           <span className="mf-simple-privacy-note">
-            🔒 Runs entirely in your browser — zero data leaves your device.
+            🔒 Private &amp; secure: runs entirely in your browser with zero server uploads.
           </span>
         </div>
 
@@ -354,7 +400,7 @@ export function SimpleCleaner() {
           {/* ── Stat Cards ─────────────────────────────────────────────── */}
           <div className="mf-simple-stats-grid">
             <div className="mf-simple-stat-box mf-stat-valid">
-              <span className="mf-stat-label">✅ Clean Emails</span>
+              <span className="mf-stat-label">✅ Valid Clean Emails</span>
               <span className="mf-stat-value">{result.telemetry.validUniqueCount.toLocaleString()}</span>
               <span className="mf-stat-sub">Ready to send</span>
             </div>
@@ -379,14 +425,14 @@ export function SimpleCleaner() {
                   className={`mf-simple-tab-btn${activeTab === "clean" ? " mf-simple-tab-active" : ""}`}
                   onClick={() => setActiveTab("clean")}
                 >
-                  ✅ Clean ({result.telemetry.validUniqueCount})
+                  ✅ Clean Emails ({result.telemetry.validUniqueCount})
                 </button>
                 <button
                   type="button"
                   className={`mf-simple-tab-btn${activeTab === "rejected" ? " mf-simple-tab-active" : ""}`}
                   onClick={() => setActiveTab("rejected")}
                 >
-                  ⚠️ Rejected ({result.telemetry.rejectedMalformedCount})
+                  ⚠️ Rejected Entries ({result.telemetry.rejectedMalformedCount})
                 </button>
               </div>
 
@@ -397,7 +443,7 @@ export function SimpleCleaner() {
                   className="mf-btn mf-btn-secondary mf-btn-sm"
                   onClick={handleCopyClean}
                 >
-                  {copied ? "Copied! ✓" : "Copy All"}
+                  {copied ? "Copied! ✓" : "Copy All Addresses"}
                 </button>
               )}
             </div>
@@ -438,7 +484,7 @@ export function SimpleCleaner() {
                     <thead>
                       <tr>
                         <th>Line</th>
-                        <th>Original Input</th>
+                        <th>Original Token</th>
                         <th>Reason Filtered</th>
                       </tr>
                     </thead>
@@ -460,108 +506,180 @@ export function SimpleCleaner() {
             )}
           </div>
 
-          {/* ── Step 2: Export Section ─────────────────────────────────────── */}
+          {/* ── Step 2: Multi-Format Export Section ────────────────────────── */}
           <div className="mf-simple-card mf-export-card">
             <div className="mf-simple-card-header">
               <div className="mf-simple-card-title-group">
                 <span className="mf-simple-step-num">Step 2</span>
-                <span className="mf-simple-card-title">Export Your Results</span>
+                <span className="mf-simple-card-title">Export in Different File Formats</span>
               </div>
             </div>
 
-            {/* Clean Email Exports */}
+            {/* Clean Email Exports (6 Formats) */}
             <div className="mf-export-group">
               <div className="mf-export-group-label">
                 <span className="mf-export-group-icon">✅</span>
-                <strong>Clean Emails</strong>
-                <span className="mf-export-group-count">
-                  {result.telemetry.validUniqueCount.toLocaleString()} addresses
-                </span>
+                <strong>Clean Emails ({result.telemetry.validUniqueCount.toLocaleString()})</strong>
+                <span className="mf-export-group-count">Ready to send</span>
               </div>
-              <div className="mf-export-buttons">
-                <button
-                  type="button"
-                  className="mf-export-btn mf-export-btn-txt"
-                  onClick={handleCleanTxt}
-                  disabled={cleanEmails.length === 0}
-                >
-                  <span className="mf-export-btn-ext">.TXT</span>
-                  <span className="mf-export-btn-desc">Plain text, one per line</span>
-                </button>
+              <div className="mf-export-buttons-grid">
                 <button
                   type="button"
                   className="mf-export-btn mf-export-btn-csv"
                   onClick={handleCleanCsv}
                   disabled={cleanEmails.length === 0}
+                  title="Comma-separated values spreadsheet"
                 >
                   <span className="mf-export-btn-ext">.CSV</span>
-                  <span className="mf-export-btn-desc">With bucket &amp; rule columns</span>
+                  <span className="mf-export-btn-desc">Comma-delimited</span>
                 </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-tsv"
+                  onClick={handleCleanTsv}
+                  disabled={cleanEmails.length === 0}
+                  title="Tab-separated values for Excel or Sheets"
+                >
+                  <span className="mf-export-btn-ext">.TSV</span>
+                  <span className="mf-export-btn-desc">Tab-delimited</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-txt"
+                  onClick={handleCleanTxt}
+                  disabled={cleanEmails.length === 0}
+                  title="Plain text file, one per line"
+                >
+                  <span className="mf-export-btn-ext">.TXT</span>
+                  <span className="mf-export-btn-desc">Line-separated</span>
+                </button>
+
                 <button
                   type="button"
                   className="mf-export-btn mf-export-btn-json"
                   onClick={handleCleanJson}
                   disabled={cleanEmails.length === 0}
+                  title="Structured JSON records"
                 >
                   <span className="mf-export-btn-ext">.JSON</span>
-                  <span className="mf-export-btn-desc">Structured with metadata</span>
+                  <span className="mf-export-btn-desc">Structured data</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-xml"
+                  onClick={handleCleanXml}
+                  disabled={cleanEmails.length === 0}
+                  title="Standard XML document"
+                >
+                  <span className="mf-export-btn-ext">.XML</span>
+                  <span className="mf-export-btn-desc">XML records</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-html"
+                  onClick={handleCleanHtml}
+                  disabled={cleanEmails.length === 0}
+                  title="Standalone styled HTML table report"
+                >
+                  <span className="mf-export-btn-ext">.HTML</span>
+                  <span className="mf-export-btn-desc">Web table report</span>
                 </button>
               </div>
             </div>
 
-            {/* Rejected Email Exports */}
+            {/* Rejected Email Exports (6 Formats) */}
             <div className="mf-export-group">
               <div className="mf-export-group-label">
                 <span className="mf-export-group-icon">🚫</span>
-                <strong>Rejected Emails</strong>
-                <span className="mf-export-group-count">
-                  {result.telemetry.rejectedMalformedCount.toLocaleString()} addresses
-                </span>
+                <strong>Rejected Emails ({result.telemetry.rejectedMalformedCount.toLocaleString()})</strong>
+                <span className="mf-export-group-count">Hygiene log</span>
               </div>
-              <div className="mf-export-buttons">
-                <button
-                  type="button"
-                  className="mf-export-btn mf-export-btn-txt"
-                  onClick={handleRejectedTxt}
-                  disabled={result.rejected.length === 0}
-                >
-                  <span className="mf-export-btn-ext">.TXT</span>
-                  <span className="mf-export-btn-desc">Raw rejected tokens</span>
-                </button>
+              <div className="mf-export-buttons-grid">
                 <button
                   type="button"
                   className="mf-export-btn mf-export-btn-csv"
                   onClick={handleRejectedCsv}
                   disabled={result.rejected.length === 0}
+                  title="Rejected entries as CSV"
                 >
                   <span className="mf-export-btn-ext">.CSV</span>
-                  <span className="mf-export-btn-desc">With reason codes</span>
+                  <span className="mf-export-btn-desc">Comma-delimited</span>
                 </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-tsv"
+                  onClick={handleRejectedTsv}
+                  disabled={result.rejected.length === 0}
+                  title="Rejected entries as TSV"
+                >
+                  <span className="mf-export-btn-ext">.TSV</span>
+                  <span className="mf-export-btn-desc">Tab-delimited</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-txt"
+                  onClick={handleRejectedTxt}
+                  disabled={result.rejected.length === 0}
+                  title="Raw rejected tokens as TXT"
+                >
+                  <span className="mf-export-btn-ext">.TXT</span>
+                  <span className="mf-export-btn-desc">Raw tokens</span>
+                </button>
+
                 <button
                   type="button"
                   className="mf-export-btn mf-export-btn-json"
                   onClick={handleRejectedJson}
                   disabled={result.rejected.length === 0}
+                  title="Full rejection audit JSON"
                 >
                   <span className="mf-export-btn-ext">.JSON</span>
-                  <span className="mf-export-btn-desc">Full rejection details</span>
+                  <span className="mf-export-btn-desc">Structured data</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-xml"
+                  onClick={handleRejectedXml}
+                  disabled={result.rejected.length === 0}
+                  title="Rejected audit XML"
+                >
+                  <span className="mf-export-btn-ext">.XML</span>
+                  <span className="mf-export-btn-desc">XML records</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="mf-export-btn mf-export-btn-html"
+                  onClick={handleRejectedHtml}
+                  disabled={result.rejected.length === 0}
+                  title="Rejected audit HTML table"
+                >
+                  <span className="mf-export-btn-ext">.HTML</span>
+                  <span className="mf-export-btn-desc">Web table report</span>
                 </button>
               </div>
             </div>
 
-            {/* Full ZIP */}
+            {/* Master ZIP Bundle */}
             <div className="mf-export-zip-row">
               <button
                 type="button"
                 className="mf-export-zip-btn"
                 onClick={handleDownloadZip}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                Download Everything (.ZIP with Deflate compression)
+                Download Complete Package (.ZIP with CSV, TSV, TXT, JSON, XML &amp; HTML)
               </button>
             </div>
           </div>
@@ -569,11 +687,10 @@ export function SimpleCleaner() {
           {/* ── Pro Mode Promo ─────────────────────────────────────────────── */}
           <div className="mf-simple-pro-banner">
             <div className="mf-pro-banner-content">
-              <h3>Need P0 Custom Targets, MX Verification &amp; 60 FPS Telemetry?</h3>
+              <h3>Need P0 VIP Targets, Live MX Verification &amp; 60 FPS Telemetry?</h3>
               <p>
-                The <strong>Studio Workbench</strong> adds custom P0 priority rules,
-                MX domain resolution, 250 k+ row virtual scroll, and granular provider
-                export bundles.
+                The <strong>Studio Workbench</strong> adds custom P0 priority routing,
+                instant MX DNS resolution, 250k+ row virtual table scrolling, and provider bucket cascades.
               </p>
             </div>
             <Link href="/workbench" className="mf-btn mf-btn-primary">

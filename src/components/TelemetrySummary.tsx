@@ -9,6 +9,8 @@ interface TelemetrySummaryProps {
   onSelectBucket: (bucketId: BucketId | "all") => void;
   onDownloadMasterZip: () => void;
   onDownloadMasterCsv: () => void;
+  onDownloadMasterTsv?: () => void;
+  onDownloadMasterJson?: () => void;
   onDownloadRejectedCsv: () => void;
 }
 
@@ -18,6 +20,8 @@ export function TelemetrySummary({
   onSelectBucket,
   onDownloadMasterZip,
   onDownloadMasterCsv,
+  onDownloadMasterTsv,
+  onDownloadMasterJson,
   onDownloadRejectedCsv,
 }: TelemetrySummaryProps) {
   const { telemetry, orderedBuckets } = result;
@@ -45,6 +49,24 @@ export function TelemetrySummary({
           >
             Master .CSV
           </button>
+          {onDownloadMasterTsv && (
+            <button
+              type="button"
+              className="mf-btn mf-btn-secondary"
+              onClick={onDownloadMasterTsv}
+            >
+              Master .TSV
+            </button>
+          )}
+          {onDownloadMasterJson && (
+            <button
+              type="button"
+              className="mf-btn mf-btn-secondary"
+              onClick={onDownloadMasterJson}
+            >
+              Master .JSON
+            </button>
+          )}
           {telemetry.rejectedMalformedCount > 0 && (
             <button
               type="button"

@@ -3,6 +3,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import type { FilterOptions } from "@/types/mailfilter";
 import type { LiveWorkerProgress } from "@/hooks/useMailFilterEngine";
+import { extractTextFromFile } from "@/lib/fileParser";
 
 interface IntakeConsoleProps {
   rawText: string;
@@ -45,17 +46,39 @@ export function IntakeConsole({
       : `${byteSize} B`;
 
   /**
-   * Refactored stream intake:
-   * Files <= 3.8 MB read via await file.text().
-   * Files > 3.8 MB read line-aligned chunks via file.stream().pipeThrough(new TextDecoderStream())
-   * keeping browser memory completely flat.
+   * Universal file intake supporting:
+   * CSV, TSV, TXT, LOG, JSON, XML, HTML, PDF, DOCX, DOC, XLSX, XLS, ODS, ODT, RTF
+   * Files <= 3.8 MB are parsed with format detection.
+   * Large stream files (> 3.8 MB up to 100 MB–1 GB+) are chunked via TextDecoderStream.
    */
   const handleFile = useCallback(
     async (file: File) => {
+      const fileNameLower = file.name.toLowerCase();
+      const isBinaryDoc =
+        fileNameLower.endsWith(".pdf") ||
+        fileNameLower.endsWith(".docx") ||
+        fileNameLower.endsWith(".doc") ||
+        fileNameLower.endsWith(".xlsx") ||
+        fileNameLower.endsWith(".xls") ||
+        fileNameLower.endsWith(".ods") ||
+        fileNameLower.endsWith(".odt") ||
+        fileNameLower.endsWith(".rtf");
+
+      if (isBinaryDoc) {
+        setIsReadingStream(true);
+        try {
+          const { text } = await extractTextFromFile(file);
+          onFileLoaded(text, file.name);
+        } finally {
+          setIsReadingStream(false);
+        }
+        return;
+      }
+
       const fileSize = file.size;
 
       if (fileSize <= 3.8 * 1024 * 1024) {
-        const text = await file.text();
+        const { text } = await extractTextFromFile(file);
         onFileLoaded(text, file.name);
         return;
       }
@@ -157,7 +180,7 @@ export function IntakeConsole({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".txt,.csv,.tsv,.log,.list"
+              accept=".txt,.csv,.tsv,.tab,.log,.list,.json,.xml,.html,.htm,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.rtf"
               className="mf-sr-only"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
@@ -168,10 +191,10 @@ export function IntakeConsole({
               <strong>
                 {isReadingStream
                   ? "Streaming chunked file stream (pipeThrough TextDecoderStream)..."
-                  : "Drop .TXT, .CSV, or .TSV lead dump here"}
+                  : "Drop any file: .CSV, .TSV, .TXT, .XLSX, .PDF, .DOCX, or .JSON"}
               </strong>
               <span>
-                or click to browse local storage &middot; Files &gt; 3.8 MB stream line-aligned chunks directly into the Turbo Worker (100 MB–1 GB+ capable)
+                or click to browse &middot; Automatically parses spreadsheets, documents, XML &amp; tabular text &middot; Files &gt; 3.8 MB stream into Turbo Worker
               </span>
             </div>
           </div>

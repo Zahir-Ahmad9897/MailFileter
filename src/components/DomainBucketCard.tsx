@@ -9,6 +9,7 @@ interface DomainBucketCardProps {
   onInspect: (bucketId: BucketId) => void;
   onExportTxt: (bucketId: BucketId) => void;
   onExportCsv: (bucketId: BucketId) => void;
+  onExportTsv?: (bucketId: BucketId) => void;
   onVerifyCorporateMx?: () => void;
   isVerifyingMx?: boolean;
 }
@@ -19,6 +20,7 @@ export function DomainBucketCard({
   onInspect,
   onExportTxt,
   onExportCsv,
+  onExportTsv,
   onVerifyCorporateMx,
   isVerifyingMx = false,
 }: DomainBucketCardProps) {
@@ -140,6 +142,16 @@ export function DomainBucketCard({
         >
           .CSV
         </button>
+        {onExportTsv && (
+          <button
+            type="button"
+            className="mf-btn-mini"
+            disabled={bucket.count === 0}
+            onClick={() => onExportTsv(bucket.id)}
+          >
+            .TSV
+          </button>
+        )}
       </div>
     </article>
   );

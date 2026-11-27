@@ -69,17 +69,23 @@ Every valid email address is deterministically routed through an ordered precede
   - `mx:valid` / `mx:invalid` — Filter by DNS MX resolution status
   - One-click copy email button per row.
 
-### 6. Granular & Deflate-Compressed Exports
+### 6. Universal Multi-Format & Deflate-Compressed Exports
 - **Clean Emails (Step 2)**:
-  - `.TXT` (newline-delimited clean emails)
-  - `.CSV` (with bucket ID, priority, matched rule, role flag, and MX status)
-  - `.JSON` (structured record array with metadata)
+  - `.CSV` (comma-separated with bucket ID, priority, matched rule, role flag, and MX status)
+  - `.TSV` (tab-separated format for Google Sheets / Excel / databases)
+  - `.TXT` (newline-delimited clean email addresses)
+  - `.JSON` (structured record array with full metadata)
+  - `.XML` (standard well-formed XML elements `<mailfilter><record>...</record></mailfilter>`)
+  - `.HTML` (standalone styled web table report ready to view, print, or save as PDF)
 - **Rejected Emails**:
+  - `.CSV` (with line number, raw token, reason code, and detail)
+  - `.TSV` (tab-delimited error log)
   - `.TXT` (raw invalid tokens)
-  - `.CSV` (with line number, token, reason code, and detail)
   - `.JSON` (full rejection audit payload)
+  - `.XML` (structured XML rejection error report)
+  - `.HTML` (standalone styled web error table)
 - **Master ZIP Archive**:
-  - Pure-TypeScript PKZIP generator using native browser and Node `CompressionStream("deflate-raw")` (`method = 8`), shrinking ZIP archives by 70–80% with zero external npm dependencies.
+  - Pure-TypeScript PKZIP generator using native browser and Node `CompressionStream("deflate-raw")` (`method = 8`), shrinking ZIP archives by 70–80% with zero external npm dependencies. Contains all CSV, TSV, TXT, JSON, XML, HTML, and MANIFEST files.
 
 ---
 

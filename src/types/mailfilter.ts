@@ -144,7 +144,18 @@ export interface FilterApiRequestPayload {
 }
 
 export interface ExportApiRequestPayload {
-  format: "txt" | "csv" | "rejected_csv" | "json" | "zip";
+  format:
+    | "txt"
+    | "csv"
+    | "tsv"
+    | "rejected_csv"
+    | "rejected_tsv"
+    | "json"
+    | "xml"
+    | "rejected_xml"
+    | "html"
+    | "rejected_html"
+    | "zip";
   bucketId?: BucketId | "all";
   result: SegmentationResult;
 }
