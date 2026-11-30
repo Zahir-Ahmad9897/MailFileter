@@ -155,6 +155,9 @@ node --env-file=.env --import tsx scripts/verify-deliverability.ts leads.csv --o
 
 Options: `--domain-only`, `--concurrency <1-50>`, `--retry-unknown` (re-checks only transient unknowns).
 
+If many results come back `DNS_TEMPORARY_FAILURE`, your local or router DNS is refusing queries. Re-run with public
+resolvers: `DNS_SERVERS=1.1.1.1,8.8.8.8 pnpm verify:deliverability leads.csv --out ./out --retry-unknown`.
+
 Outputs in `--out`: `active.csv`, `inactive.csv`, `unknown.csv`, `all.csv`, `summary.json`,
 `checkpoint.jsonl`. Every result is appended to `checkpoint.jsonl` as soon as it completes. Ctrl+C,
 then re-running the same command, continues where it stopped. The CLI exits with code `3` if addresses

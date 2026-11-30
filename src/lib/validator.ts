@@ -22,6 +22,13 @@ export type ParsedEmailOutcome = ParsedEmailSuccess | ParsedEmailFailure;
 const LOCAL_PART_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+$/;
 const DOMAIN_LABEL_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
 const TLD_REGEX = /^[a-zA-Z]{2,24}$/;
+/** Invisible characters that copy/paste and spreadsheet exports leave around addresses. */
+const LEADING_INVISIBLE = /^[ ​-‍⁠﻿�]+/;
+/**
+ * Trailing encoding debris: invisible chars, U+FFFD, and the characters that make up its
+ * single/double mojibake ("ï¿½", "Ã¯Â¿Â½") or NBSP mojibake ("Â"). None can appear in a domain.
+ */
+const TRAILING_ENCODING_JUNK = /[ ​-‍⁠﻿�ÂÃ¯½¿ï]+$/;
 
 /**
  * Extracts candidate tokens from raw text supporting newline-delimited lists,
@@ -87,6 +94,11 @@ export function parseAndValidateToken(
     // Strip mailto: prefix
     candidate = candidate.replace(/^mailto:/i, "");
     // Strip surrounding angle brackets, quotes, parentheses, square brackets
+    candidate = candidate.replace(/^[<"'(\[\s]+|[>"')\]\s.,;:]+$/g, "");
+    // Strip encoding debris (invisible chars, "�" and its mojibake forms such as "ï¿½" / "Ã¯Â¿Â½").
+    // Only at the edges: trailing junk sits after the TLD and can never be part of a domain.
+    // Junk inside an address is left alone so the address is never silently altered.
+    candidate = candidate.replace(LEADING_INVISIBLE, "").replace(TRAILING_ENCODING_JUNK, "");
     candidate = candidate.replace(/^[<"'(\[\s]+|[>"')\]\s.,;:]+$/g, "");
   }
 

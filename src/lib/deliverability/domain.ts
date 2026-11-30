@@ -207,8 +207,19 @@ export async function checkDomainCached(
 
 // ─── Defaults ───────────────────────────────────────────────────────────────
 
-export function createSystemResolver(timeoutMs = 4000, tries = 2): DnsResolver {
+/** Parse DNS_SERVERS ("1.1.1.1,8.8.8.8"); empty/invalid -> use the system resolver. */
+export function parseDnsServers(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter((s) => /^[0-9a-fA-F:.[\]]+$/.test(s));
+}
+
+export function createSystemResolver(timeoutMs = 4000, tries = 2, servers: string[] = []): DnsResolver {
   const r = new Resolver({ timeout: timeoutMs, tries });
+  // Some routers/ISP resolvers refuse or drop queries (EREFUSED); allow pinning public resolvers.
+  if (servers.length > 0) r.setServers(servers);
   return {
     resolveMx: (d) => r.resolveMx(d),
     resolve4: (d) => r.resolve4(d),
@@ -221,7 +232,7 @@ let sharedCache: DomainVerdictCache | null = null;
 
 /** Process-wide resolver (per serverless instance). */
 export function getSharedResolver(): DnsResolver {
-  sharedResolver ??= createSystemResolver();
+  sharedResolver ??= createSystemResolver(4000, 2, parseDnsServers(process.env.DNS_SERVERS));
   return sharedResolver;
 }
 

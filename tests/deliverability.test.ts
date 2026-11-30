@@ -466,3 +466,33 @@ test("API: POST /api/deliverability enforces DELIVERABILITY_API_KEY when set", a
     delete process.env.DELIVERABILITY_API_KEY;
   }
 });
+
+// ─── Input hygiene & DNS config ─────────────────────────────────────────────
+
+test("pipeline: trailing encoding debris is stripped; inner junk is not silently altered", async () => {
+  const out = await verifyEmails(
+    [
+      "jane@yahoo.com\u00c3\u00af\u00c2\u00bf\u00c2\u00bd", // double-mojibake of U+FFFD (seen in real exports)
+      "joe@yahoo.com\u00ef\u00bf\u00bd", // single mojibake
+      "amy@yahoo.com\ufffd",
+      "\ufeffbob@yahoo.com\u00a0",
+      "jo\ufffdhn@yahoo.com", // junk inside the local part stays invalid
+    ],
+    { resolver: fakeResolver({ "yahoo.com": MX_OK }), cache: new DomainVerdictCache() }
+  );
+  const emails = out.results.map((r) => [r.email, r.reason]);
+  assert.deepEqual(emails, [
+    ["jane@yahoo.com", "MAILBOX_CHECK_DISABLED"],
+    ["joe@yahoo.com", "MAILBOX_CHECK_DISABLED"],
+    ["amy@yahoo.com", "MAILBOX_CHECK_DISABLED"],
+    ["bob@yahoo.com", "MAILBOX_CHECK_DISABLED"],
+    [null, "INVALID_SYNTAX"],
+  ]);
+});
+
+test("dns: DNS_SERVERS parsing keeps only IP-like entries", async () => {
+  const { parseDnsServers } = await import("../src/lib/deliverability/domain");
+  assert.deepEqual(parseDnsServers(undefined), []);
+  assert.deepEqual(parseDnsServers("1.1.1.1, 8.8.8.8"), ["1.1.1.1", "8.8.8.8"]);
+  assert.deepEqual(parseDnsServers("2606:4700::1111 evil.example"), ["2606:4700::1111"]);
+});
