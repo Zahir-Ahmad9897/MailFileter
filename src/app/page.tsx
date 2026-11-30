@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { SimpleCleaner } from "@/components/SimpleCleaner";
 
 export const metadata: Metadata = {
-  title: "Email List Cleaner — Fast, Private, Effortless | MailFilter Studio",
+  title: "Active vs Inactive Email Checker | MailFilter Studio",
   description:
-    "Clean, deduplicate, and validate email lists in seconds. Remove syntax errors, strip wrappers, and export clean lists effortlessly.",
+    "Upload an email list and sort it into active, inactive and unknown addresses by checking each domain and mail server.",
 };
 
 export default function HomePage() {

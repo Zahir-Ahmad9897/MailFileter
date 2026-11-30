@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDeliverabilityCheck } from "@/hooks/useDeliverabilityCheck";
 import { buildDeliverabilityCsv, buildDeliverabilityTxt } from "@/lib/deliverability/export";
 import {
@@ -11,9 +11,11 @@ import {
 } from "@/lib/deliverability/types";
 
 interface DeliverabilityPanelProps {
-  /** Clean, de-duplicated addresses from the cleaning step. */
+  /** Address candidates from the cleaning step (clean + rejected addresses). */
   emails: readonly string[];
   stepLabel: string;
+  /** Start checking as soon as a new list arrives (skipped when an access key is required). */
+  autoStart?: boolean;
 }
 
 function download(content: string, filename: string, mime: string): void {
@@ -33,10 +35,20 @@ const STATUS_META: Record<DeliverabilityStatus, { label: string; sub: string; cl
   unknown: { label: "Unknown", sub: "Could not be confirmed either way", className: "mf-stat-dupes" },
 };
 
-export function DeliverabilityPanel({ emails, stepLabel }: DeliverabilityPanelProps) {
+export function DeliverabilityPanel({ emails, stepLabel, autoStart = false }: DeliverabilityPanelProps) {
   const { capabilities, capabilitiesError, state, start, resume, stop, reset } = useDeliverabilityCheck(emails);
   const [apiKey, setApiKey] = useState("");
   const keyInputId = useId();
+
+  // Auto-start once per uploaded list; "Start over" does not immediately restart.
+  const autoStartedFor = useRef<readonly string[] | null>(null);
+  useEffect(() => {
+    if (!autoStart || !capabilities || capabilities.requiresApiKey) return;
+    if (state.phase !== "idle" || emails.length === 0) return;
+    if (autoStartedFor.current === emails) return;
+    autoStartedFor.current = emails;
+    start("");
+  }, [autoStart, capabilities, state.phase, emails, start]);
 
   const counts = useMemo(() => {
     const c = { active: 0, inactive: 0, unknown: 0 };

@@ -135,6 +135,17 @@ export function SimpleCleaner() {
   // Memoized so its identity only changes with a new result (the verification panel resets on change).
   const cleanEmails = useMemo(() => (result ? result.records.map((r) => r.email) : []), [result]);
 
+  // Everything address-like goes to the active/inactive check, including entries the cleaner
+  // rejected (invalid syntax, disposable), so Active + Inactive + Unknown covers the whole file.
+  // Cells without "@" (names, ids, headers) are not addresses and are left out.
+  const verificationInputs = useMemo(() => {
+    if (!result) return [];
+    const rejectedAddresses = result.rejected
+      .map((r) => r.rawToken.trim())
+      .filter((t) => t.includes("@"));
+    return [...cleanEmails, ...rejectedAddresses];
+  }, [result, cleanEmails]);
+
   const handleCopyClean = useCallback(() => {
     if (cleanEmails.length === 0) return;
     void navigator.clipboard.writeText(cleanEmails.join("\n"));
@@ -218,11 +229,12 @@ export function SimpleCleaner() {
     <div className="mf-simple-container">
       {/* ── Hero Header ─────────────────────────────────────────────────── */}
       <div className="mf-simple-hero">
-        <h1 className="mf-simple-heading">Clean, Convert &amp; Export Email Lists</h1>
+        <h1 className="mf-simple-heading">Find Active vs Inactive Emails</h1>
         <p className="mf-simple-lead">
-          Import contacts from any format (<strong>CSV, TSV, TXT, Excel, Word, PDF, JSON, XML</strong>).
-          Strip duplicate addresses, remove disposable burner domains, tag role accounts,
-          and export to <strong>CSV, TSV, TXT, JSON, XML, HTML</strong> or compressed <strong>ZIP</strong>.
+          Upload a contact list in any format (<strong>CSV, TSV, TXT, Excel, Word, PDF, JSON, XML</strong>).
+          Each address is checked against its domain and mail server and sorted into
+          <strong> Active</strong>, <strong>Inactive</strong> or <strong>Unknown</strong>, with a reason for every result.
+          Duplicates, invalid and disposable addresses are removed along the way.
         </p>
       </div>
 
@@ -355,14 +367,14 @@ export function SimpleCleaner() {
               {isProcessing ? (
                 <>
                   <span className="mf-spinner" aria-hidden="true" />
-                  Cleaning &amp; Validating…
+                  Reading &amp; cleaning list…
                 </>
               ) : (
                 <>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
-                  Clean &amp; Segment Emails
+                  Check Emails
                 </>
               )}
             </button>
@@ -396,6 +408,11 @@ export function SimpleCleaner() {
       {/* ── Results ───────────────────────────────────────────────────────── */}
       {result && (
         <div className="mf-simple-results-section">
+          {/* ── Step 2: Active vs Inactive (primary result, starts automatically) ── */}
+          <DeliverabilityPanel emails={verificationInputs} stepLabel="Step 2" autoStart />
+
+          <h2 className="mf-deliv-section-title">List cleaning details</h2>
+
           {/* ── Stat Cards ─────────────────────────────────────────────── */}
           <div className="mf-simple-stats-grid">
             <div className="mf-simple-stat-box mf-stat-valid">
@@ -505,15 +522,12 @@ export function SimpleCleaner() {
             )}
           </div>
 
-          {/* ── Step 2: Active vs Inactive verification ──────────────────── */}
-          <DeliverabilityPanel emails={cleanEmails} stepLabel="Step 2" />
-
           {/* ── Step 3: Multi-Format Export Section ────────────────────────── */}
           <div className="mf-simple-card mf-export-card">
             <div className="mf-simple-card-header">
               <div className="mf-simple-card-title-group">
                 <span className="mf-simple-step-num">Step 3</span>
-                <span className="mf-simple-card-title">Export in Different File Formats</span>
+                <span className="mf-simple-card-title">Download Cleaned List (All Formats)</span>
               </div>
             </div>
 

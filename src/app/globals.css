@@ -2982,3 +2982,12 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.mf-deliv-section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-secondary);
+  margin: 2rem 0 0.75rem;
+}

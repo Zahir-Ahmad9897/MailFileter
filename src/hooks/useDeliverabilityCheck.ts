@@ -25,8 +25,18 @@ const MAILBOX_BATCH = 50;
 const DOMAIN_BATCH = 500;
 const MAX_STALLS = 3;
 
+/** Case-insensitive de-duplication so the same address can't be counted twice across batches. */
 function uniq(emails: readonly string[]): string[] {
-  return Array.from(new Set(emails.map((e) => e.trim()).filter(Boolean)));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of emails) {
+    const e = raw.trim();
+    const key = e.toLowerCase();
+    if (!e || seen.has(key)) continue;
+    seen.add(key);
+    out.push(e);
+  }
+  return out;
 }
 
 export function useDeliverabilityCheck(emails: readonly string[]) {
@@ -69,8 +79,7 @@ export function useDeliverabilityCheck(emails: readonly string[]) {
       abortRef.current?.abort();
       abortRef.current = ctrl;
 
-      let { results, remaining } = start;
-      const { total } = start;
+      let { results, remaining, total } = start;
       commit({ ...start, phase: "running", error: null });
 
       const batchSize = capabilities?.mailboxCheck === "reacher" ? MAILBOX_BATCH : DOMAIN_BATCH;
@@ -114,6 +123,8 @@ export function useDeliverabilityCheck(emails: readonly string[]) {
         }
 
         results = results.concat(data.results);
+        // The server collapses variants of one address (e.g. "<a@x.com>" and "a@x.com"); keep progress honest.
+        total = Math.max(results.length, total - data.summary.duplicatesRemoved);
         // Server returns unfinished work as `pending`: put it back at the front of the queue.
         remaining = [...data.pending, ...remaining.slice(batch.length)];
 
