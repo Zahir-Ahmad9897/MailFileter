@@ -230,6 +230,8 @@ export default function MailFilterWorkbenchPage() {
       const data = (await resp.json()) as MxVerifyResponsePayload;
       const domainStatusMap = new Map<string, "verified" | "failed">();
       for (const item of data.results) {
+        // A temporary DNS failure is not evidence the domain is dead: leave it unverified.
+        if (item.status === "unknown") continue;
         domainStatusMap.set(item.domain, item.hasMx ? "verified" : "failed");
       }
 

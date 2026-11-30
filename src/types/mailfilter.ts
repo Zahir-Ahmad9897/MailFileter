@@ -164,6 +164,9 @@ export interface MxVerificationItem {
   domain: string;
   hasMx: boolean;
   primaryExchange: string | null;
+  /** "unknown" = temporary DNS failure; retry rather than treating the domain as dead. */
+  status?: "accepts_mail" | "rejects_mail" | "unknown";
+  reason?: string;
 }
 
 export interface MxVerifyRequestPayload {

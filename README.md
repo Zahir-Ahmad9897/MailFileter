@@ -51,7 +51,13 @@ Every valid email address is deterministically routed through an ordered precede
 ### 3. Disposable Domain & Role-Based Inbox Hygiene
 - **Burner / Disposable Filter**: Fast lookup against 60+ known temporary email providers (`mailinator.com`, `tempmail.com`, `10minutemail.com`, `guerrillamail.com`, `yopmail.com`, etc.) rejecting invalid leads before you spend deliverability reputation.
 - **Role Account Tagging**: Identifies non-personal departmental inboxes (`admin@`, `support@`, `info@`, `sales@`, `billing@`, `noreply@`, `abuse@`) and flags them with a distinct `ROLE` badge.
-- **Live Corporate MX Verification**: Instant batch DNS MX record lookup via `/api/verify-mx` using Node.js `node:dns/promises` with a 15-minute in-memory TTL cache.
+- **Live Corporate MX Verification**: Batch DNS MX lookup via `/api/verify-mx` (shares rules and cache with the deliverability module; temporary DNS failures are reported as `unknown`, not dead).
+
+### 3b. Active vs Inactive Verification
+- Sorts addresses into **active** (mail server confirmed the mailbox), **inactive** (will bounce) and **unknown** (catch-all, temporary failure), each with a reason code.
+- Free domain level everywhere (NXDOMAIN, no mail server, null MX, disposable). The optional mailbox level uses a self-hosted [Reacher](https://github.com/reacherhq/check-if-email-exists) server on a VPS with port 25.
+- Available as **Step 2** in Quick Clean, as `POST /api/deliverability` for workflow integration, and as a resumable bulk CLI (`pnpm verify:deliverability`) for 50k+ lists.
+- Setup and full contract: [docs/DELIVERABILITY.md](docs/DELIVERABILITY.md).
 
 ### 4. Streaming Chunked Worker (100 MB–1 GB+ Support)
 - Reads files larger than `3.8 MB` with `ReadableStream` & `TextDecoderStream` in line-aligned chunks, keeping memory flat.
@@ -192,7 +198,7 @@ MailFilter Studio Next maintains zero type errors and full API test coverage.
 # Run strict TypeScript compiler verification (tsc --noEmit)
 pnpm run typecheck
 
-# Run unit and API test suite (13 passing tests)
+# Run unit and API test suite
 pnpm test
 
 # Create an optimized production build
@@ -212,7 +218,13 @@ Direct serverless segmentation for files up to 4.2 MB.
 ### `POST /api/verify-mx`
 Batch DNS MX verification using Node.js `node:dns/promises`.
 - **Request Body**: `{ domains: string[] }` (Capped at 100 domains per request).
-- **Response**: `{ items: [{ domain: string, hasMx: boolean, primaryExchange: string | null }], cachedCount: number }`
+- **Response**: `{ results: [{ domain: string, hasMx: boolean, primaryExchange: string | null, status: "accepts_mail" | "rejects_mail" | "unknown", reason: string }] }`
+
+### `GET` / `POST /api/deliverability`
+Active / inactive / unknown classification for up to 1000 emails per request.
+- **Request Body**: `{ emails: string[], checkMailbox?: boolean }`. Send `Authorization: Bearer <DELIVERABILITY_API_KEY>` when that key is configured.
+- **Response**: `{ results: DeliverabilityResult[], pending: string[], summary }`. Resubmit `pending`.
+- See [docs/DELIVERABILITY.md](docs/DELIVERABILITY.md).
 
 ### `POST /api/export`
 Serverless export generator.
@@ -251,7 +263,8 @@ vercel
 
 ## 🛡 Security & Privacy
 
-- **Zero Data Ingestion**: All standard client processing takes place in an isolated Web Worker directly in memory. Contacts never leave the user's browser.
+- **Data handling**: Lists larger than 3.8 MB are processed in an in-browser Web Worker. Smaller lists are sent to `/api/filter`, and the active/inactive check sends addresses to `/api/deliverability` (and to your Reacher server, if configured). No route logs or stores addresses.
+- **Deliverability API key**: Set `DELIVERABILITY_API_KEY` in production so third parties cannot use your verifier through the app.
 - **Content-Security-Policy**: Configured in `next.config.ts` with strict frame protection (`DENY`), X-Content-Type-Options (`nosniff`), and origin boundaries.
 - **Serverless Guard**: The `/api/filter` route handler enforces a 4.2 MB ceiling to prevent memory exhaustion and DoS attacks on serverless runtimes.
 

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useId, useRef, useState } from "react";
+import React, { useCallback, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { DeliverabilityPanel } from "@/components/DeliverabilityPanel";
 import { useMailFilterEngine } from "@/hooks/useMailFilterEngine";
 import {
   buildBucketCsv,
@@ -131,7 +132,8 @@ export function SimpleCleaner() {
   }, [resetResults]);
 
   // ── Copy clean list ────────────────────────────────────────────────────────
-  const cleanEmails = result ? result.records.map((r) => r.email) : [];
+  // Memoized so its identity only changes with a new result (the verification panel resets on change).
+  const cleanEmails = useMemo(() => (result ? result.records.map((r) => r.email) : []), [result]);
 
   const handleCopyClean = useCallback(() => {
     if (cleanEmails.length === 0) return;
@@ -375,7 +377,7 @@ export function SimpleCleaner() {
             )}
           </div>
           <span className="mf-simple-privacy-note">
-            🔒 Private &amp; secure: runs entirely in your browser with zero server uploads.
+            🔒 Cleaning runs in your browser. The optional active/inactive check (Step 2) sends addresses to the server.
           </span>
         </div>
 
@@ -503,11 +505,14 @@ export function SimpleCleaner() {
             )}
           </div>
 
-          {/* ── Step 2: Multi-Format Export Section ────────────────────────── */}
+          {/* ── Step 2: Active vs Inactive verification ──────────────────── */}
+          <DeliverabilityPanel emails={cleanEmails} stepLabel="Step 2" />
+
+          {/* ── Step 3: Multi-Format Export Section ────────────────────────── */}
           <div className="mf-simple-card mf-export-card">
             <div className="mf-simple-card-header">
               <div className="mf-simple-card-title-group">
-                <span className="mf-simple-step-num">Step 2</span>
+                <span className="mf-simple-step-num">Step 3</span>
                 <span className="mf-simple-card-title">Export in Different File Formats</span>
               </div>
             </div>

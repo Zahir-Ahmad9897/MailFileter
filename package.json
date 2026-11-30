@@ -14,7 +14,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "verify:deliverability": "node --import tsx scripts/verify-deliverability.ts"
   },
   "dependencies": {
     "next": "16.2.6",

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import dns from "node:dns/promises";
+import {
+  checkDomainCached,
+  getSharedDomainCache,
+  getSharedResolver,
+} from "@/lib/deliverability/domain";
 import type {
   MxVerificationItem,
   MxVerifyRequestPayload,
@@ -9,14 +13,11 @@ import type {
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-interface CacheEntry {
-  item: MxVerificationItem;
-  expiresAt: number;
-}
-
-const mxCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 1000 * 60 * 15; // 15 minutes TTL
-
+/**
+ * Domain-level MX check. Shares its decision rules and cache with
+ * /api/deliverability (see src/lib/deliverability/domain.ts):
+ * temporary DNS failures report `status: "unknown"` and are not cached.
+ */
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as MxVerifyRequestPayload;
@@ -36,65 +37,27 @@ export async function POST(request: Request) {
       )
     ).slice(0, 100);
 
-    const now = Date.now();
-    const results: MxVerificationItem[] = [];
-    const domainsToResolve: string[] = [];
+    const resolver = getSharedResolver();
+    const cache = getSharedDomainCache();
 
-    for (const domain of uniqueDomains) {
-      const cached = mxCache.get(domain);
-      if (cached && cached.expiresAt > now) {
-        results.push(cached.item);
-      } else {
-        domainsToResolve.push(domain);
-      }
-    }
-
-    if (domainsToResolve.length > 0) {
-      const promises = domainsToResolve.map(async (domain): Promise<MxVerificationItem> => {
-        try {
-          const records = await dns.resolveMx(domain);
-          if (records && records.length > 0) {
-            records.sort((a, b) => a.priority - b.priority);
-            const item: MxVerificationItem = {
-              domain,
-              hasMx: true,
-              primaryExchange: records[0].exchange,
-            };
-            mxCache.set(domain, { item, expiresAt: now + CACHE_TTL_MS });
-            return item;
-          }
-          const noMxItem: MxVerificationItem = {
-            domain,
-            hasMx: false,
-            primaryExchange: null,
-          };
-          mxCache.set(domain, { item: noMxItem, expiresAt: now + CACHE_TTL_MS });
-          return noMxItem;
-        } catch {
-          const failedItem: MxVerificationItem = {
-            domain,
-            hasMx: false,
-            primaryExchange: null,
-          };
-          mxCache.set(domain, { item: failedItem, expiresAt: now + CACHE_TTL_MS });
-          return failedItem;
-        }
-      });
-
-      const resolved = await Promise.all(promises);
-      results.push(...resolved);
-    }
+    const results = await Promise.all(
+      uniqueDomains.map(async (domain): Promise<MxVerificationItem> => {
+        const verdict = await checkDomainCached(domain, resolver, cache);
+        return {
+          domain,
+          hasMx: verdict.kind === "accepts_mail",
+          primaryExchange: verdict.mxHost,
+          status: verdict.kind,
+          reason: verdict.reason,
+        };
+      })
+    );
 
     const payload: MxVerifyResponsePayload = { results };
     return NextResponse.json(payload, { status: 200 });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Failed to verify MX records for requested domains.",
-      },
+      { error: "Failed to verify MX records for requested domains." },
       { status: 500 }
     );
   }
